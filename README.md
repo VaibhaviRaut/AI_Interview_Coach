@@ -11,17 +11,21 @@ pip install -r requirements.txt
 ```
 
 # GITIGNORE: 
+```
 echo ".env" >> .gitignore
 git status   # .env should not appear
 echo ".venv/" >> .gitignore
-
+```
 
 # PYTHON VERSION DOWNLOAD
-
+```
 deactivate                  # leaves .venv
 rm -rf .venv                # deletes only the virtual environment
 conda create -n coach python=3.12
 conda activate coach
 python --version            # should show 3.12
 python -m pip install -r requirements.txt
+```
+# RUN STREAMLIT APP
 
+`streamlit run streamlit_app.py`
