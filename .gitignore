@@ -1,0 +1,5 @@
+.env
+.venv/
+
+
+# python.analysis.typeCheckingMode ->>> Settings for Python related check in VSCode.
