@@ -28,4 +28,9 @@ python -m pip install -r requirements.txt
 ```
 # RUN STREAMLIT APP
 
+
+#### Terminal 1: backend
+`uvicorn app.main:app --reload`
+
+#### Terminal 2: UI
 `streamlit run streamlit_app.py`
