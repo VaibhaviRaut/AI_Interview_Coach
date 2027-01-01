@@ -1,0 +1,13 @@
+import os
+import pymupdf
+from dotenv import load_dotenv
+from google import genai
+
+load_dotenv()  # loads values from .env
+
+client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+response = client.models.generate_content(
+    model="gemini-flash-latest",
+    contents="Ask me one Python interview question.",
+)
+print(response.text)
