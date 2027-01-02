@@ -1,7 +1,3 @@
-
-
-# VERSION 3 CODE:
-
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -34,52 +30,21 @@ class SkillAnalysis(BaseModel):
     plan: PrepPlan
 
 
+class QuestionRequest(CandidateInput):
+    gaps: list[str]
+    count: int = Field(default=2, ge=2, le=5)
 
 
+class Questions(BaseModel):
+    questions: list[str]
 
 
+class AnswerRequest(BaseModel):
+    question: str = Field(min_length=5, max_length=1000)
+    answer: str = Field(min_length=10, max_length=5000)
 
 
-
-
-
-
-# VERSION 2 CODE:
-
-# from pydantic import BaseModel, ConfigDict, Field
-
-
-# class CandidateInput(BaseModel):
-#     model_config = ConfigDict(str_strip_whitespace=True)
-
-#     resume: str = Field(min_length=100, max_length=20000)
-#     job_description: str = Field(min_length=100, max_length=10000)
-
-
-# class Requirement(BaseModel):
-#     skill: str
-#     evidenced: bool
-#     evidence: str = Field(description="Short proof from the resume, or empty if none")
-
-
-# class SkillAnalysis(BaseModel):
-#     demonstrated_skills: list[str]
-#     requirements: list[Requirement]
-
-
-
-
-
-
-# BASIC VERSION CODE:
-
-# from pydantic import BaseModel, ConfigDict, Field
-
-
-# class CandidateInput(BaseModel):
-#     model_config = ConfigDict(str_strip_whitespace=True)
-
-#     resume: str = Field(min_length=100, max_length=20000)
-#     job_description: str = Field(min_length=100, max_length=10000)
-
-
+class Evaluation(BaseModel):
+    score: int = Field(description="1 to 10")
+    strength: str
+    improvement: str

@@ -4,6 +4,8 @@ from docx import Document
 from docx.oxml import OxmlElement
 from docx.shared import Inches, Pt, RGBColor
 
+from app.logger import timed
+
 SECTIONS = {
     "resume_tips": "Resume improvements",
     "project_stories": "How to tell your project stories",
@@ -27,7 +29,8 @@ def add_table(doc, headers, rows, widths):
             props.append(OxmlElement("w:tblHeader"))  # repeat on every page
 
 
-def build_report(result: dict, ats: dict) -> bytes:
+@timed
+def build_report(result: dict) -> bytes:
     doc = Document()
     page = doc.sections[0]
     page.left_margin = page.right_margin = Inches(0.9)
@@ -50,11 +53,11 @@ def build_report(result: dict, ats: dict) -> bytes:
         for line in result["plan"][key]:
             doc.add_paragraph(line, style="List Bullet")
 
-    doc.add_heading("ATS readiness estimate", 1)
-    doc.add_paragraph(f"Score: {ats['score']} / 100 (requirement coverage {ats['coverage']}%). "
-                      "This is a rule-based guide, not a real employer's ATS score or a callback prediction.")
-    add_table(doc, ["Check", "Result"],
-              [[name, "Pass" if ok else "Review"] for name, ok in ats["checks"]], [4.0, 1.5])
+#     doc.add_heading("ATS readiness estimate", 1)
+#     doc.add_paragraph(f"Score: {ats['score']} / 100 (requirement coverage {ats['coverage']}%). "
+#                       "This is a rule-based guide, not a real employer's ATS score or a callback prediction.")
+#     add_table(doc, ["Check", "Result"],
+#               [[name, "Pass" if ok else "Review"] for name, ok in ats["checks"]], [4.0, 1.5])
     buffer = BytesIO()
     doc.save(buffer)
     return buffer.getvalue()
