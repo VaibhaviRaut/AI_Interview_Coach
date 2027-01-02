@@ -15,6 +15,7 @@ pip install -r requirements.txt
 echo ".env" >> .gitignore
 git status   # .env should not appear
 echo ".venv/" >> .gitignore
+git rm -r --cached app/__pycache__/
 ```
 
 # PYTHON VERSION DOWNLOAD
@@ -26,8 +27,7 @@ conda activate coach
 python --version            # should show 3.12
 python -m pip install -r requirements.txt
 ```
-# RUN STREAMLIT APP
-
+# RUN CMDs"
 
 #### Terminal 1: backend
 `uvicorn app.main:app --reload`

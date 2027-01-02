@@ -3,3 +3,7 @@
 
 
 # python.analysis.typeCheckingMode ->>> Settings for Python related check in VSCode.
+sample_jd/
+test_gemini_api.py
+
+app/__pycache__/
