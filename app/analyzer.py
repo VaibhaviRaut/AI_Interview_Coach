@@ -16,4 +16,5 @@ def generate_questions(request: QuestionRequest) -> Questions:
 
 
 def evaluate_answer(request: AnswerRequest) -> Evaluation:
-    return run_llm("evaluation", request.model_dump(), Evaluation)
+    inputs = {**request.model_dump(), "criteria": "; ".join(request.criteria)}
+    return run_llm("evaluation", inputs, Evaluation)

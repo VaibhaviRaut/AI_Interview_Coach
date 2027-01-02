@@ -125,7 +125,9 @@ def show_interview() -> None:
         return
 
     st.caption(f"Question {index + 1} of {len(questions)}")
-    st.write(questions[index])
+    item = questions[index]
+    st.markdown(f"**{item['difficulty']}**")
+    st.write(item["question"])
     answer = st.text_area("Your answer", key=f"answer_{st.session_state['run']}_{index}")
     if index not in feedback and st.button("Submit answer"):
         if len(answer.strip()) < 10:
@@ -134,13 +136,17 @@ def show_interview() -> None:
             try:
                 with st.spinner("Reviewing..."):
                     feedback[index] = call_api(
-                        "evaluate", {"question": questions[index], "answer": answer[:5000]})
+                        "evaluate", {"question": item["question"], "answer": answer[:5000],
+                                     "criteria": item["criteria"]})
             except requests.RequestException:
                 st.error("Could not review that answer. Please try again.")
     if index in feedback:
-        item = feedback[index]
-        st.success(f"{item['score']}/10. Strength: {item['strength']}")
-        st.info(f"Improve: {item['improvement']}")
+        review = feedback[index]
+        st.success(f"{review['score']}/10. Strength: {review['strength']}")
+        st.info(f"Improve: {review['improvement']}")
+        with st.expander("What a good answer includes"):
+            for point in item["criteria"]:
+                st.text(f"- {point}")
         st.button("Next", on_click=next_question)
 
 
@@ -154,9 +160,8 @@ def main() -> None:
         return  # no interview until the analysis has succeeded
     show_results(st.session_state["result"])
     st.divider()
-    count = st.radio("Number of questions", [2, 5], horizontal=True)
     if st.button("Start interview"):
-        start_interview(count)
+        start_interview(3)
     if "questions" in st.session_state:
         show_interview()
 

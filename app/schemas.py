@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -32,16 +34,23 @@ class SkillAnalysis(BaseModel):
 
 class QuestionRequest(CandidateInput):
     gaps: list[str]
-    count: int = Field(default=2, ge=2, le=5)
+    count: int = Field(default=3, ge=1, le=5)
+
+
+class Question(BaseModel):
+    question: str
+    difficulty: Literal["Easy", "Medium", "Hard"]
+    criteria: list[str] = Field(description="2 to 4 things a good answer includes")
 
 
 class Questions(BaseModel):
-    questions: list[str]
+    questions: list[Question]
 
 
 class AnswerRequest(BaseModel):
     question: str = Field(min_length=5, max_length=1000)
     answer: str = Field(min_length=10, max_length=5000)
+    criteria: list[str] = Field(min_length=1)
 
 
 class Evaluation(BaseModel):
