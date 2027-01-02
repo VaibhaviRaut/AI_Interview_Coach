@@ -8,3 +8,5 @@ test_gemini_api.py
 
 app/__pycache__/
 logs/
+
+prompts_ask_Qs_claude.txt
