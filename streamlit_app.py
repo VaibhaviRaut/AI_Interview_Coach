@@ -1,15 +1,15 @@
 
 # VERSION 4 CODE: 
 # Find Version 2 and 3 in github changes. 
-
 import altair as alt
 import pandas as pd
 import requests
 import streamlit as st
 from pydantic import ValidationError
 
-from app.ats import ats_check
+# from app.ats import ats_check
 from app.extract import extract_text
+from app.logger import timed
 from app.report import build_report
 from app.schemas import CandidateInput
 
@@ -38,6 +38,7 @@ def read_job_description() -> str:
     return read_upload("Upload the job description")
 
 
+@timed
 def request_analysis(candidate: CandidateInput) -> dict:
     response = requests.post(API_URL, json=candidate.model_dump(), timeout=180)
     response.raise_for_status()
@@ -50,11 +51,10 @@ def show_results(result: dict) -> None:
         st.warning("No requirements found in the job description.")
         return
     met = sum(r["evidenced"] for r in items)
-    resume = st.session_state["resume"]
-    ats = ats_check(resume, items)
-    left, right = st.columns(2)
-    left.metric("Requirements evidenced", f"{met} of {len(items)}")
-    right.metric("ATS estimate", f"{ats['score']}/100")
+    st.metric("Requirements evidenced", f"{met} of {len(items)}")
+    # ATS estimate paused; to be redesigned
+    # ats = ats_check(st.session_state["resume"], items)
+    # st.metric("ATS estimate", f"{ats['score']}/100")
 
     table = pd.DataFrame(items)
     table["status"] = table["evidenced"].map({True: "Evidenced", False: "Not evidenced"})
@@ -62,24 +62,19 @@ def show_results(result: dict) -> None:
         count=("skill", "size"), skills=("skill", ", ".join))
     chart = alt.Chart(groups).mark_bar().encode(
         y=alt.Y("category:N", title=None),
-        x=alt.X("count:Q", title="Number of skills", axis=alt.Axis(tickMinStep=1)),
+        x=alt.X("count:Q", title="Number of skills", axis=alt.Axis(tickMinStep=1, format="d")),
         color=alt.Color("status:N", title=None, scale=alt.Scale(
             domain=["Evidenced", "Not evidenced"], range=["#2e9e6b", "#e8913a"])),
         tooltip=[alt.Tooltip("status:N", title="Status"), alt.Tooltip("skills:N", title="Skills")],
     )
     st.altair_chart(chart, use_container_width=True)
-    # Also listed as text, so nothing depends on hovering
-    for category, group in table.groupby("category"):
-        with st.expander(f"{category}: {group['evidenced'].sum()} of {len(group)} evidenced"):
-            for row in group.itertuples():
-                st.text(f"{'✅' if row.evidenced else '⬜'} {row.skill}")
-
     st.subheader("Focus on these first")
     gaps = sorted((r for r in items if not r["evidenced"]), key=lambda r: not r["must_have"])
     for gap in gaps[:5]:
-        st.markdown(f"- **{gap['skill']}**: not evidenced in resume")
+        priority = "Must have" if gap["must_have"] else "Good to have"
+        st.markdown(f"- **{gap['skill']}** ({priority}): not evidenced in resume")
 
-    st.download_button("Download full report (Word)", build_report(result, ats), "skill_gap_report.docx")
+    st.download_button("Download full report (Word)", build_report(result), "skill_gap_report.docx")
 
 
 def run_analysis(resume: str, job_description: str) -> None:
@@ -110,7 +105,6 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
 
 
 
