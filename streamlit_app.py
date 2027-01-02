@@ -1,12 +1,14 @@
 
+# VERSION 3 CODE: 
+# Find Version 2 in github changes. 
 
-# VERSION 2 CODE:
-
+import pandas as pd
 import requests
 import streamlit as st
 from pydantic import ValidationError
 
 from app.extract import extract_text
+from app.report import build_report
 from app.schemas import CandidateInput
 
 LABELS = {"resume": "Resume", "job_description": "Job description"}
@@ -35,34 +37,39 @@ def read_job_description() -> str:
 
 
 def request_analysis(candidate: CandidateInput) -> dict:
-    response = requests.post(API_URL, json=candidate.model_dump(), timeout=90)
+    response = requests.post(API_URL, json=candidate.model_dump(), timeout=180)
     response.raise_for_status()
     return response.json()
 
 
 def show_results(result: dict) -> None:
-    st.subheader("Skills shown in your resume")
-    st.write(", ".join(result["demonstrated_skills"]) or "None found")
-
-    st.subheader("Potential gaps")
-    gaps = [r for r in result["requirements"] if not r["evidenced"]]
-    if not gaps:
-        st.write("No gaps found in this comparison.")
-    for gap in gaps:
-        st.text(f"{gap['skill']}: not evidenced in resume")
-
-    st.subheader("Requirements your resume supports")
-    for item in result["requirements"]:
-        if item["evidenced"]:
-            st.text(f"{item['skill']}: {item['evidence']}")
-
-
-def main() -> None:
-    st.title("AI Interview Coach")
-    resume = read_upload("Upload your resume")
-    job_description = read_job_description()
-    if not st.button("Analyze skills"):
+    items = result["requirements"]
+    if not items:
+        st.warning("No requirements found in the job description.")
         return
+    met = sum(r["evidenced"] for r in items)
+    left, right = st.columns(2)
+    left.metric("Requirements evidenced", f"{met} of {len(items)}")
+    right.metric("Coverage", f"{met / len(items):.0%}")
+    st.progress(met / len(items))
+
+    table = pd.DataFrame(items)
+    table["status"] = table["evidenced"].map({True: "Evidenced", False: "Not evidenced"})
+    st.bar_chart(pd.crosstab(table["category"], table["status"]), horizontal=True)
+
+    st.subheader("Focus on these first")
+    gaps = sorted((r for r in items if not r["evidenced"]), key=lambda r: not r["must_have"])
+    for gap in gaps[:5]:
+        st.markdown(f"- **{gap['skill']}**: not evidenced in resume")
+
+    with st.expander("All requirements"):
+        st.dataframe(table[["skill", "status", "evidence"]], hide_index=True)
+
+    st.download_button("Download full report (Word)", build_report(result), "skill_gap_report.docx")
+
+
+def run_analysis(resume: str, job_description: str) -> None:
+    st.session_state.pop("result", None)
     try:
         candidate = CandidateInput(resume=resume, job_description=job_description)
     except ValidationError as error:
@@ -71,16 +78,23 @@ def main() -> None:
         return
     try:
         with st.spinner("Analyzing..."):
-            result = request_analysis(candidate)
+            st.session_state["result"] = request_analysis(candidate)
     except requests.RequestException:
         st.error("Could not get an analysis. Is the API running?")
-        return
-    show_results(result)
+
+
+def main() -> None:
+    st.title("AI Interview Coach")
+    resume = read_upload("Upload your resume")
+    job_description = read_job_description()
+    if st.button("Analyze skills"):
+        run_analysis(resume, job_description)
+    if "result" in st.session_state:
+        show_results(st.session_state["result"])
 
 
 if __name__ == "__main__":
     main()
-
 
 
 
