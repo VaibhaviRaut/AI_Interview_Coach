@@ -34,3 +34,35 @@ python -m pip install -r requirements.txt
 
 #### Terminal 2: UI
 `streamlit run streamlit_app.py`
+
+
+# OLLAMA RUN CMDs:
+```
+ollama --version            # check it's installed
+ollama list                 # models you already have
+ollama pull llama3.2:3b     # download a small model (about 2 GB)
+ollama list                   # models you already have
+ollama run mistral:latest     # chat to test it; type /bye to exit
+ollama ps                     # what's loaded right now
+ollama stop mistral:latest    # free up memory
+
+OLLAMA_CONTEXT_LENGTH=8192 ollama serve
+```
+OLLAMA_MODEL=mistral:latest
+
+### Test ollama model: 
+`ollama run mistral:latest "Ask me one Python interview question." --verbose` 
+
+
+
+Do you need a separate terminal? Only if Ollama isn't already running. run.py doesn't start it. Check with:
+curl http://localhost:11434
+
+If the connection fails, use two terminals:
+
+# Terminal 1: leave this running
+OLLAMA_CONTEXT_LENGTH=8192 ollama serve
+
+# Terminal 2: from your project folder
+conda activate coach
+python run.py
