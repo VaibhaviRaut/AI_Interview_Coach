@@ -1,12 +1,14 @@
 
-# VERSION 3 CODE: 
-# Find Version 2 in github changes. 
+# VERSION 4 CODE: 
+# Find Version 2 and 3 in github changes. 
 
+import altair as alt
 import pandas as pd
 import requests
 import streamlit as st
 from pydantic import ValidationError
 
+from app.ats import ats_check
 from app.extract import extract_text
 from app.report import build_report
 from app.schemas import CandidateInput
@@ -48,24 +50,36 @@ def show_results(result: dict) -> None:
         st.warning("No requirements found in the job description.")
         return
     met = sum(r["evidenced"] for r in items)
+    resume = st.session_state["resume"]
+    ats = ats_check(resume, items)
     left, right = st.columns(2)
     left.metric("Requirements evidenced", f"{met} of {len(items)}")
-    right.metric("Coverage", f"{met / len(items):.0%}")
-    st.progress(met / len(items))
+    right.metric("ATS estimate", f"{ats['score']}/100")
 
     table = pd.DataFrame(items)
     table["status"] = table["evidenced"].map({True: "Evidenced", False: "Not evidenced"})
-    st.bar_chart(pd.crosstab(table["category"], table["status"]), horizontal=True)
+    groups = table.groupby(["category", "status"], as_index=False).agg(
+        count=("skill", "size"), skills=("skill", ", ".join))
+    chart = alt.Chart(groups).mark_bar().encode(
+        y=alt.Y("category:N", title=None),
+        x=alt.X("count:Q", title="Number of skills", axis=alt.Axis(tickMinStep=1)),
+        color=alt.Color("status:N", title=None, scale=alt.Scale(
+            domain=["Evidenced", "Not evidenced"], range=["#2e9e6b", "#e8913a"])),
+        tooltip=[alt.Tooltip("status:N", title="Status"), alt.Tooltip("skills:N", title="Skills")],
+    )
+    st.altair_chart(chart, use_container_width=True)
+    # Also listed as text, so nothing depends on hovering
+    for category, group in table.groupby("category"):
+        with st.expander(f"{category}: {group['evidenced'].sum()} of {len(group)} evidenced"):
+            for row in group.itertuples():
+                st.text(f"{'✅' if row.evidenced else '⬜'} {row.skill}")
 
     st.subheader("Focus on these first")
     gaps = sorted((r for r in items if not r["evidenced"]), key=lambda r: not r["must_have"])
     for gap in gaps[:5]:
         st.markdown(f"- **{gap['skill']}**: not evidenced in resume")
 
-    with st.expander("All requirements"):
-        st.dataframe(table[["skill", "status", "evidence"]], hide_index=True)
-
-    st.download_button("Download full report (Word)", build_report(result), "skill_gap_report.docx")
+    st.download_button("Download full report (Word)", build_report(result, ats), "skill_gap_report.docx")
 
 
 def run_analysis(resume: str, job_description: str) -> None:
@@ -79,6 +93,7 @@ def run_analysis(resume: str, job_description: str) -> None:
     try:
         with st.spinner("Analyzing..."):
             st.session_state["result"] = request_analysis(candidate)
+            st.session_state["resume"] = candidate.resume
     except requests.RequestException:
         st.error("Could not get an analysis. Is the API running?")
 
@@ -95,8 +110,6 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
-
 
 
 

@@ -7,3 +7,4 @@ sample_jd/
 test_gemini_api.py
 
 app/__pycache__/
+logs/
